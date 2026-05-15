@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLADIEX OS - Gestión Pro</title>
+<style>
+:root {
+    --bg: #0f172a; --card: #1e293b; --accent: #f59e0b;
+    --text: #f1f5f9; --border: #334155; --success: #10b981; --error: #ef4444;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh; overflow-x:hidden}
+button{cursor:pointer;transition:0.2s;border:none; border-radius:6px; font-weight:600}
+
+/* LOGIN ESTILIZADO */
+#login-screen { position:fixed; inset:0; background:var(--bg); z-index:1000; display:flex; align-items:center; justify-content:center; }
+.login-box { background:var(--card); padding:40px; border-radius:20px; border:1px solid var(--border); width:400px; text-align:center; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); }
+.input-group { position: relative; margin-bottom: 15px; text-align: left; }
+.input-group label { display: block; font-size: 0.75rem; color: #94a3b8; margin-bottom: 5px; margin-left: 5px; }
+.login-box select, .login-box input { 
+    width:100%; padding:14px; border-radius:10px; background:var(--bg); 
+    border:1px solid var(--border); color:white; outline:none; appearance: none; font-size: 0.9rem;
+}
+.select-wrapper { position: relative; }
+.select-wrapper::after {
+    content: '▼'; position: absolute; right: 15px; top: 50%; transform: translateY(-50%);
+    color: var(--accent); pointer-events: none; font-size: 0.8rem;
+}
+.login-btn { width:100%; padding:14px; background:var(--accent); color:black; font-size:1rem; margin-top:10px; border-radius: 10px; }
+
+/* LAYOUT PRINCIPAL */
+#main-app { display:none; }
+.top-nav { position:fixed; top:0; left:280px; right:0; height:80px; background:var(--card); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:flex-end; padding:0 30px; z-index:100; }
+.user-tag { display:flex; align-items:center; gap:15px; background: rgba(0,0,0,0.2); padding: 8px 20px; border-radius: 50px; border: 1px solid var(--border); }
+.avatar { width:45px; height:45px; background:var(--accent); border-radius:50%; display:flex; align-items:center; justify-content:center; color:black; font-weight:900; font-size: 1rem; box-shadow: 0 0 15px rgba(245, 158, 11, 0.2); }
+
+.sidebar { position:fixed; width:280px; height:100vh; background:var(--card); border-right:1px solid var(--border); padding:25px; z-index:101; }
+.content { margin-left:280px; padding:110px 40px 40px; max-width: 1300px; }
+
+.nav-item { 
+    display:flex; align-items:center; width:100%; padding:16px; margin-bottom:10px; 
+    text-align:left; color:#94a3b8; background:transparent; font-size:1rem; border-radius:12px; 
+}
+.nav-item.active { background:rgba(245,158,11,0.1); color:var(--accent); font-weight:700; border-left: 5px solid var(--accent); }
+
+/* ESTILO DE ICONOS GRANDES */
+.nav-icon { 
+    font-size: 1.6rem; margin-right: 15px; display: inline-block; 
+    filter: drop-shadow(0 0 5px rgba(255,255,255,0.1));
+}
+
+/* TABLAS Y COMPONENTES */
+.kpi-grid { display:grid; grid-template-columns: repeat(3, 1fr); gap:20px; margin-bottom:30px; }
+.kpi-card { background:var(--card); padding:25px; border-radius:15px; border:1px solid var(--border); text-align: center; }
+.kpi-val { font-size:2.5rem; font-weight:900; color:var(--accent); line-height: 1; margin-bottom: 5px;}
+
+.progress-container { background: var(--border); height: 16px; border-radius: 10px; margin-bottom: 30px; overflow: hidden; }
+.progress-bar { height: 100%; background: var(--success); width: 0%; transition: 0.8s; box-shadow: 0 0 15px rgba(16, 185, 129, 0.4); }
+
+.data-table { width:100%; border-collapse:collapse; background:var(--card); border-radius:12px; overflow:hidden; border:1px solid var(--border); }
+.data-table th { background:rgba(0,0,0,0.3); padding:18px; text-align:left; color:var(--accent); font-size:0.75rem; text-transform:uppercase; letter-spacing:1.5px; }
+.data-table td { padding:18px; border-bottom:1px solid var(--border); font-size:1rem; }
+
+.status-icon { font-size: 1.4rem; vertical-align: middle; margin-right: 8px; }
+
+.badge { padding:6px 12px; border-radius:6px; font-size:0.75rem; font-weight:bold; text-transform:uppercase; border: 1px solid transparent; }
+.v-alto { background: rgba(239, 68, 68, 0.1); color: #f87171; border-color: #ef4444; }
+.v-medio { background: rgba(245, 158, 11, 0.1); color: #fbbf24; border-color: #f59e0b; }
+.v-bajo { background: rgba(16, 185, 129, 0.1); color: #34d399; border-color: #10b981; }
+
+.btn-action { padding: 8px 16px; font-size: 0.85rem; display: flex; align-items: center; gap: 8px; justify-content: center; width: 100%; max-width: 150px;}
+
+.section { display:none; }
+.section.active { display:block; animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from{opacity:0; transform: translateY(5px)} to{opacity:1; transform: translateY(0)} }
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+    <div class="login-box">
+        <h1 style="color:var(--accent); margin-bottom:5px; font-size: 2.5rem;">PLADIEX</h1>
+        <p style="color:#64748b; font-size:0.9rem; margin-bottom:30px">Sistema de Gestión de Sprints</p>
+        
+        <div class="input-group">
+            <label>Seleccionar Usuario</label>
+            <div class="select-wrapper">
+                <select id="user-in">
+                    <option value="admin">Alfonso Treviño López (PO)</option>
+                    <option value="miguel">Miguel Angel García F. (Dev)</option>
+                    <option value="francisco">Francisco Javier G. (Dev)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label>Contraseña</label>
+            <input type="password" id="pass-in" placeholder="••••••••">
+        </div>
+
+        <button class="login-btn" onclick="login()">🚀 Entrar al Tablero</button>
+        <p id="err" style="color:var(--error); font-size:0.8rem; margin-top:15px; display:none">❌ Contraseña incorrecta. Intente de nuevo.</p>
+    </div>
+</div>
+
+<div id="main-app">
+    <div class="top-nav">
+        <div class="user-tag">
+            <div style="text-align:right">
+                <div id="top-name" style="font-weight:700; font-size:0.9rem"></div>
+                <div id="top-role" style="font-size:0.7rem; color:var(--accent); font-weight: 600"></div>
+            </div>
+            <div class="avatar" id="top-init"></div>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <h2 style="color:var(--accent); margin-bottom:40px; letter-spacing:3px; font-weight: 900">PLADIEX</h2>
+        <nav>
+            <button class="nav-item active" onclick="showSec('dash', this)">
+                <span class="nav-icon">📊</span> Dashboard
+            </button>
+            <button class="nav-item" onclick="showSec('backlog', this)">
+                <span class="nav-icon">📋</span> Backlog Global
+            </button>
+            <button class="nav-item" onclick="showSec('mytasks', this)">
+                <span class="nav-icon">🗂️</span> Mi Tablero
+            </button>
+            <button class="nav-item" onclick="showSec('history', this)">
+                <span class="nav-icon">✅</span> Historial
+            </button>
+        </nav>
+        <button onclick="location.reload()" style="position:absolute; bottom:30px; left:25px; color:#94a3b8; background:rgba(255,255,255,0.05); font-size:0.8rem; border: 1px solid var(--border); padding: 8px 15px; border-radius: 8px;">🚪 Cerrar Sesión</button>
+    </div>
+
+    <div class="content">
+        <div id="dash" class="section active">
+            <h1 style="margin-bottom:10px">Estado del Sprint</h1>
+            <div class="progress-container"><div class="progress-bar" id="main-bar"></div></div>
+            <div class="kpi-grid">
+                <div class="kpi-card"><div class="kpi-val" id="kpi-progress">0%</div><div class="kpi-label">Progreso Total</div></div>
+                <div class="kpi-card"><div class="kpi-val" id="kpi-pts">0</div><div class="kpi-label">Pts Terminados</div></div>
+                <div class="kpi-card"><div class="kpi-val" id="kpi-total">0</div><div class="kpi-label">Pts Totales</div></div>
+            </div>
+        </div>
+
+        <div id="backlog" class="section">
+            <h2>Backlog Global</h2>
+            <p style="margin-bottom:20px; color:#94a3b8">Visualiza quién ha tomado cada actividad en tiempo real.</p>
+            <table class="data-table">
+                <thead><tr><th>Actividad</th><th>Valor</th><th>Puntos</th><th>Responsable</th><th>Acción</th></tr></thead>
+                <tbody id="backlog-list"></tbody>
+            </table>
+        </div>
+
+        <div id="mytasks" class="section">
+            <h2>Mi Tablero Personal</h2>
+            <p style="margin-bottom:20px; color:#94a3b8">Tareas asignadas a ti actualmente.</p>
+            <table class="data-table">
+                <thead><tr><th>Actividad</th><th>Puntos</th><th>Acción</th></tr></thead>
+                <tbody id="my-list"></tbody>
+            </table>
+        </div>
+
+        <div id="history" class="section">
+            <h2>Tareas Terminadas</h2>
+            <p style="margin-bottom:20px; color:#94a3b8">Registro de éxitos del equipo.</p>
+            <table class="data-table">
+                <thead><tr><th>Actividad</th><th>Finalizada por</th><th>Esfuerzo</th><th>Estatus</th></tr></thead>
+                <tbody id="history-list"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+const USERS = {
+    'admin': {pass:'admin123', name:'Alfonso Treviño López', role:'Product Owner', init:'AT'},
+    'miguel': {pass:'equipo123', name:'Miguel Angel García F.', role:'Full Stack Dev', init:'MG'},
+    'francisco': {pass:'equipo321', name:'Francisco Javier G.', role:'Frontend Dev', init:'FG'}
+};
+
+const POINTS = { 'bajo': 3, 'medio': 8, 'alto': 13 };
+
+const INITIAL_TASKS = [
+    {id:1, title:"Definición de Arquitectura", val:"alto", status:"disponible", owner:null},
+    {id:2, title:"Creación de Tablas SQL", val:"alto", status:"disponible", owner:null},
+    {id:3, title:"Diseño de Vistas HTML", val:"medio", status:"disponible", owner:null},
+    {id:4, title:"Configuración de Seguridad", val:"medio", status:"disponible", owner:null},
+    {id:5, title:"Documentación de Usuario", val:"bajo", status:"disponible", owner:null},
+    {id:6, title:"Pruebas Unitarias", val:"bajo", status:"disponible", owner:null}
+];
+
+let tasks = [];
+let currentUser = null;
+
+function init() {
+    const saved = localStorage.getItem('pladiex_v3');
+    tasks = saved ? JSON.parse(saved) : INITIAL_TASKS;
+}
+
+function save() {
+    localStorage.setItem('pladiex_v3', JSON.stringify(tasks));
+}
+
+function login() {
+    const u = document.getElementById('user-in').value;
+    const p = document.getElementById('pass-in').value;
+    if(USERS[u].pass === p) {
+        currentUser = { id: u, ...USERS[u] };
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('main-app').style.display = 'block';
+        document.getElementById('top-name').innerText = currentUser.name;
+        document.getElementById('top-role').innerText = currentUser.role;
+        document.getElementById('top-init').innerText = currentUser.init;
+        updateUI();
+    } else { document.getElementById('err').style.display = 'block'; }
+}
+
+function updateUI() {
+    const totalPts = tasks.reduce((acc, t) => acc + POINTS[t.val], 0);
+    const donePts = tasks.filter(t => t.status === 'terminada').reduce((acc, t) => acc + POINTS[t.val], 0);
+    const percent = Math.round((donePts / totalPts) * 100);
+
+    document.getElementById('main-bar').style.width = percent + "%";
+    document.getElementById('kpi-progress').innerText = percent + "%";
+    document.getElementById('kpi-pts').innerText = donePts;
+    document.getElementById('kpi-total').innerText = totalPts;
+
+    // Render Backlog
+    document.getElementById('backlog-list').innerHTML = tasks.map(t => {
+        let resp = t.owner ? `<span style="color:var(--accent); font-weight:700">👤 ${USERS[t.owner].name}</span>` : '<span style="color:#64748b">⚪ Sin asignar</span>';
+        let btn = t.status === 'disponible' 
+            ? `<button class="btn-action" onclick="take(${t.id})" style="background:var(--accent); color:black">➕ Agarrar</button>` 
+            : t.status === 'proceso' ? '<span class="status-icon">⚠️</span> En Proceso' : '<span class="status-icon" style="color:var(--success)">✅</span> Lista';
+
+        return `<tr>
+            <td style="font-weight:600">${t.title}</td>
+            <td><span class="badge v-${t.val}">${t.val}</span></td>
+            <td><b style="font-size:1.1rem">${POINTS[t.val]}</b></td>
+            <td>${resp}</td>
+            <td>${btn}</td>
+        </tr>`;
+    }).join('');
+
+    // Render Mi Tablero
+    const my = tasks.filter(t => t.status === 'proceso' && t.owner === currentUser.id);
+    document.getElementById('my-list').innerHTML = my.length ? my.map(t => `
+        <tr>
+            <td style="font-weight:600">${t.title}</td>
+            <td><b style="font-size:1.1rem">${POINTS[t.val]} pts</b></td>
+            <td><button class="btn-action" onclick="finish(${t.id})" style="background:var(--success); color:white; max-width:180px">✔️ Terminar Tarea</button></td>
+        </tr>
+    `).join('') : '<tr><td colspan="3" style="text-align:center; padding:40px; color:#64748b; font-size:1.2rem">✨ No tienes tareas activas.</td></tr>';
+
+    // Render Historial
+    document.getElementById('history-list').innerHTML = tasks.filter(t => t.status === 'terminada').map(t => `
+        <tr>
+            <td style="font-weight:600">${t.title}</td>
+            <td style="color:var(--success); font-weight:600">👤 ${USERS[t.owner].name}</td>
+            <td><b style="font-size:1.1rem">${POINTS[t.val]} pts</b></td>
+            <td style="color:var(--success); font-weight:900"><span class="status-icon">✅</span> TERMINADA</td>
+        </tr>
+    `).join('');
+}
+
+function take(id) {
+    const t = tasks.find(x => x.id === id);
+    t.status = 'proceso';
+    t.owner = currentUser.id;
+    save(); updateUI();
+}
+
+function finish(id) {
+    const t = tasks.find(x => x.id === id);
+    t.status = 'terminada';
+    save(); updateUI();
+}
+
+function showSec(id, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+}
+
+init();
+</script>
+</body>
+</html>
